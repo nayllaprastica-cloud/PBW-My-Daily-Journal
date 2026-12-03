@@ -1,3 +1,13 @@
+<?php 
+//memulai session atau melanjutkan session yang sudah ada
+session_start(); 
+//menyertakan code dari file koneksi
+include "koneksi.php";
+//check jika sudah ada user yang login arahkan ke halaman admin
+if (isset($_SESSION['username'])) { 
+	header("location:admin.php"); 
+}
+?>
 <!doctype html>
 <html lang="id">
   <head>
@@ -21,11 +31,11 @@
 
   <body class="bg-primary-subtle">
     <div class="container mt-5 pt-5">
-    <div class="row">
+      <div class="row">
         <div class="col-12 col-sm-8 col-md-6 m-auto">
-            <div class="card border-0 shadow rounded-5">
-                <div class="card-body">
-                <div class="text-center mb-3">
+          <div class="card border-0 shadow rounded-5">
+            <div class="card-body">
+              <div class="text-center mb-3">
                 <i class="bi bi-person-circle h1 display-4"></i>
                 <p>My Daily Journal</p>
                 <hr />
@@ -51,73 +61,85 @@
                   <button class="btn btn-primary rounded-4">Login</button>
                 </div>
               </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-    <?php
-    //set variable username dan password dummy
-    $username = "admin";
-    $password = "123456";
 
-    //check apakah ada request dengan method POST yang dilakukan
-    if ($_SERVER["REQUEST_METHOD"] == "POST") {
+              <?php
+              //check apakah ada request dengan method POST yang dilakukan
+              if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-        // ambil nilai input 
-        $userInput = $_POST['user'];
-        $passInput = $_POST['pass'];
+                  // ambil nilai input 
+                  $userInput = $_POST['user'];
+                  $passInput = $_POST['pass'];
 
-        // Cek username kosong
-        if ($userInput == "") {
-            echo "Username tidak boleh kosong!";
-            exit; // hentikan proses
-        }
+                  // Cek username kosong
+                  if ($userInput == "") {
+                      echo '<div class="alert alert-danger text-center rounded-4 mt-3">Username tidak boleh kosong!</div>';
+                  } 
+                  // Cek password kosong
+                  elseif ($passInput == "") {
+                      echo '<div class="alert alert-danger text-center rounded-4 mt-3">Password tidak boleh kosong!</div>';
+                  } 
+                  //jika lolos semua validasi
+                  else {
+                      $username = $userInput; 
+                      $password = md5($passInput); //menggunakan fungsi enkripsi md5 supaya sama dengan password yang tersimpan di database
 
-        // Cek password kosong
-        if ($passInput == "") {
-            echo "Password tidak boleh kosong!";
-            exit; // hentikan proses
-        }
+                      //prepared statement
+                      $stmt = $conn->prepare("SELECT * 
+                                              FROM user 
+                                              WHERE username=? AND password=?");
 
-        //jika lolos semua validasi 
-        //tampilkan isi dari variable array POST menggunakan perulangan
-        foreach($_POST as $key => $val){
-            echo $key . " : " . $val . "<br>";
-        }
-
-        //jika lolos semua validasi 
-        //check apakah username dan password yang di POST sama dengan data dummy
-        if ($userInput == $username AND $passInput == $password) {
-            echo "Username dan Password Benar";
+                      //parameter binding 
+                      $stmt->bind_param("ss", $username, $password);//username string dan password string
+                      
+                      //database executes the statement
+                      $stmt->execute();
+                      
+                      //menampung hasil eksekusi
+                      $hasil = $stmt->get_result();
+                      
+                      //mengambil baris dari hasil sebagai array asosiatif
+                      $row = $hasil->fetch_array(MYSQLI_ASSOC);
+                      
+                      //check apakah ada baris hasil data user yang cocok
+				if (!empty($row)) { 
+            //jika data ada (berhasil), alihkan ke halaman admin
+            $_SESSION['username'] = $username; //simpan variable username dalam session
+            header("location:admin.php");
         } else {
-            echo "Username dan Password Salah";
-        }
-    }
+            //jika data tidak ada (gagal), tetap di halaman login
+            header("location:login.php");
+        }              
+      }
+    }         
     ?>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     
     <script>
-  document.getElementById("loginForm").addEventListener("submit", function(event) {
-      const user = document.getElementById("user").value.trim();
-      const pass = document.getElementById("pass").value.trim();  
+      document.getElementById("loginForm").addEventListener("submit", function(event) {
+          const user = document.getElementById("user").value.trim();
+          const pass = document.getElementById("pass").value.trim();  
 
-      // Cek username kosong
-      if (user === "") {
-          alert("Username tidak boleh kosong!");
-          event.preventDefault(); // stop submit (stop kirim data dari form ke server)
-          return;
-      }
+          // Cek username kosong
+          if (user === "") {
+              alert("Username tidak boleh kosong!");
+              event.preventDefault(); // stop submit (stop kirim data dari form ke server)
+              return;
+          }
 
-      // Cek password kosong
-      if (pass === "") {
-          alert("Password tidak boleh kosong!");
-          event.preventDefault(); // stop submit (stop kirim data dari form ke server)
-          return;
-      }
+          // Cek password kosong
+          if (pass === "") {
+              alert("Password tidak boleh kosong!");
+              event.preventDefault(); // stop submit (stop kirim data dari form ke server)
+              return;
+          }
 
-      // Jika lolos semua validasi, form akan submit (kirim data dari form ke server)
-  });
-</script>
+          // Jika lolos semua validasi, form akan submit (kirim data dari form ke server)
+      });
+    </script>
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
       integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
